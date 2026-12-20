@@ -1,0 +1,83 @@
+{
+  "providers": {
+    "cloudflare_radar": {
+      "base_url": "https://api.cloudflare.com/client/v4/radar",
+      "auth": { "type": "bearer", "env": "CLOUDFLARE_API_TOKEN" },
+      "endpoints": {
+        "bgp_hijacks_events": { "path": "/bgp/hijacks/events", "method": "GET", "record_path": "result.events" },
+        "bgp_leaks_events": { "path": "/bgp/leaks/events", "method": "GET", "record_path": "result.events" },
+        "bgp_routes_moas": { "path": "/bgp/routes/moas", "method": "GET", "record_path": "result.moas" },
+        "ai_bots_summary": { "path": "/http/summary/bot_class", "method": "GET", "record_path": "result.summary_0" }
+      }
+    },
+    "ripestat": {
+      "base_url": "https://stat.ripe.net/data",
+      "endpoints": {
+        "rpki_validation": { "path": "/rpki-validation/data.json", "method": "GET", "record_path": "data" }
+      }
+    },
+    "crtsh": {
+      "base_url": "https://crt.sh",
+      "endpoints": {
+        "domain_certs": { "path": "/", "method": "GET", "default_params": { "output": "json" } }
+      }
+    },
+    "cisa_kev": {
+      "base_url": "https://www.cisa.gov/sites/default/files/feeds",
+      "endpoints": {
+        "catalog": { "path": "/known_exploited_vulnerabilities.json", "method": "GET", "record_path": "vulnerabilities" }
+      }
+    },
+    "abuseipdb": {
+      "base_url": "https://api.abuseipdb.com/api/v2",
+      "auth": { "type": "header", "header_name": "Key", "env": "ABUSEIPDB_API_KEY" },
+      "endpoints": {
+        "check_ip": { "path": "/check", "method": "GET", "record_path": "data" }
+      }
+    },
+    "greynoise": {
+      "base_url": "https://api.greynoise.io/v3",
+      "auth": { "type": "header", "header_name": "key", "env": "GREYNOISE_API_KEY" },
+      "endpoints": {
+        "community_ip": { "path": "/community", "method": "GET" }
+      }
+    },
+    "alienvault_otx": {
+      "base_url": "https://otx.alienvault.com/api/v1",
+      "auth": { "type": "header", "header_name": "X-OTX-API-KEY", "env": "OTX_API_KEY" },
+      "endpoints": {
+        "ip_general": { "path": "/indicators/IPv4", "method": "GET" }
+      }
+    },
+    "virustotal": {
+      "base_url": "https://www.virustotal.com/api/v3",
+      "auth": { "type": "header", "header_name": "x-apikey", "env": "VT_API_KEY" },
+      "endpoints": {
+        "ip_report": { "path": "/ip_addresses", "method": "GET", "record_path": "data.attributes.last_analysis_stats" }
+      }
+    },
+    "urlhaus": {
+      "base_url": "https://urlhaus-api.abuse.ch/v1",
+      "endpoints": {
+        "host_lookup": { "path": "/host/", "method": "POST" }
+      }
+    }
+  },
+  "suites": {
+    "bgp-radar": [
+      { "provider": "cloudflare_radar", "endpoint": "bgp_hijacks_events" },
+      { "provider": "cloudflare_radar", "endpoint": "bgp_leaks_events" },
+      { "provider": "cloudflare_radar", "endpoint": "bgp_routes_moas" }
+    ],
+    "radar-ai": [
+      { "provider": "cloudflare_radar", "endpoint": "ai_bots_summary" }
+    ],
+    "ip-triage": [
+      { "provider": "abuseipdb", "endpoint": "check_ip" },
+      { "provider": "greynoise", "endpoint": "community_ip" },
+      { "provider": "alienvault_otx", "endpoint": "ip_general" },
+      { "provider": "virustotal", "endpoint": "ip_report" },
+      { "provider": "urlhaus", "endpoint": "host_lookup" }
+    ]
+  }
+}
