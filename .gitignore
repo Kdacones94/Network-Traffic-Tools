@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.local
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.so
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Data & outputs (keep structure, ignore sensitive/large generated)
+data/internal/
+*.log
+findings.json
+
+# OS
+.DS_Store
+Thumbs.db
