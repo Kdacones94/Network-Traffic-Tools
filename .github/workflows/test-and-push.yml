@@ -23,7 +23,7 @@ jobs:
         run: |
           git config --global extensions.objectFormat sha256
           git config --global init.defaultBranch main
-          git config --list | grep -i object || true
+
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -69,7 +69,7 @@ jobs:
       - name: Fail if tests failed
         if: steps.tests.outputs.exit_code != '0'
         run: exit 1
-
+        
       - name: Push to main (optional)
         if: github.ref != 'refs/heads/main' && github.event_name == 'push' && steps.tests.outputs.exit_code == '0'
         run: |
