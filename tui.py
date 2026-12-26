@@ -27,9 +27,9 @@ def pause(msg="Press Enter to continue..."):
 
 def print_banner():
     print(colorize("""
-  ╔═════════════════════════════════════════════════════════════════╗
+  ╔════════════════════════════════════════════════════════════════╗
   ║   NETWORK TRAFFIC DETECTION ENGINE  •  WAVES 1–3 + TUI           ║
-  ╚═════════════════════════════════════════════════════════════════╝""", C.BOLD + C.CYAN))
+  ╚════════════════════════════════════════════════════════════════╝""", C.BOLD + C.CYAN))
 
 def menu(options, title="Select"):
     print(colorize(f"\n  {title}", C.BOLD + C.CYAN))
@@ -62,6 +62,7 @@ def run_tui(findings, data_dir, audit_fn, engine=None, radar=None):
             ("4","Coverage & gaps"),
             ("c","Collector (list / run / dry-run)"),
             ("e","Engine (evaluate / demo / flags / export)"),
+            ("m","MITRE ATT&CK map & graph"),
             ("h","Help — all commands & flags"),
             ("s","Settings (data-dir + flags)"),
             ("q","Quit"),
@@ -97,6 +98,8 @@ def run_tui(findings, data_dir, audit_fn, engine=None, radar=None):
             _collector(radar, ddir)
         elif choice == "e":
             current = _engine(engine, current, ddir, flags)
+        elif choice == "m":
+            _mitre_screen(current)
         elif choice == "h":
             print("""
   traffic_radar.py
@@ -173,6 +176,45 @@ def _engine(engine, findings, ddir, flags):
             Path("findings.json").write_text(json.dumps(findings, indent=2))
             print(colorize("  wrote findings.json", C.GREEN)); pause()
     return findings
+
+def _mitre_screen(findings):
+    import mitre_mapping as mm
+    clear()
+    print(colorize("\n  MITRE ATT&CK MAPPING", C.BOLD + C.MAGENTA))
+    if not findings:
+        print(colorize("  No findings loaded. Run evaluate or demo first.", C.YELLOW))
+        pause()
+        return
+    agg = mm.aggregate_by_tactic(findings)
+    print(colorize("\n  Tactic prevalence (graph)", C.BOLD + C.CYAN))
+    for line in mm.ascii_tactic_graph(agg["tactic_counts"]):
+        print(line)
+    print(colorize("\n  Top techniques", C.BOLD + C.YELLOW))
+    for tech, cnt in agg["top_techniques"][:8]:
+        name = next((e["technique"] for e in mm.MITRE_CATALOG.values() if e["technique_id"] == tech), tech)
+        print(f"    {tech}  {name:<40}  {cnt}")
+    print(colorize("\n  Explore a tactic for mitigations / hardening", C.BOLD + C.GREEN))
+    tactics = sorted(agg["tactic_counts"].keys())
+    for i, t in enumerate(tactics, 1):
+        print(f"    [{i}] {t} ({agg['tactic_counts'][t]})")
+    print("    [b] back")
+    sel = input(colorize("\n  > ", C.BOLD + C.CYAN)).strip().lower()
+    if sel == "b" or not sel:
+        return
+    try:
+        idx = int(sel) - 1
+        if 0 <= idx < len(tactics):
+            tactic = tactics[idx]
+            print(colorize(f"\n  Hardening for: {tactic}", C.BOLD + C.GREEN))
+            for tip in mm.hardening_for_tactic(tactic):
+                print(f"    • {tip}")
+            print(colorize("\n  Techniques in this tactic:", C.CYAN))
+            for tech, c in agg["by_tactic"].get(tactic, {}).items():
+                name = next((e["technique"] for e in mm.MITRE_CATALOG.values() if e["technique_id"] == tech), tech)
+                print(f"    {tech}  {name}  ({c})")
+            pause()
+    except ValueError:
+        pause("Invalid selection")
 
 def main():
     import rule_engine
