@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+env:
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: extensions.objectFormat
+  GIT_CONFIG_VALUE_0: sha256
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -18,11 +23,16 @@ jobs:
         run: |
           git config --global extensions.objectFormat sha256
           git config --global init.defaultBranch main
+          git config --list | grep -i object || true
 
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: extensions.objectFormat
+          GIT_CONFIG_VALUE_0: sha256
 
       - name: Set up Python
         uses: actions/setup-python@v5
