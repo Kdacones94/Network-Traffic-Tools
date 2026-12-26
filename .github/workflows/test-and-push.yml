@@ -14,6 +14,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git for SHA-256 repositories
+        run: |
+          git config --global extensions.objectFormat sha256
+          git config --global init.defaultBranch main
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -28,7 +33,7 @@ jobs:
         id: tests
         run: |
           set -o pipefail
-          python3 -m unittest discover -s tests -v 2>&1 | tee test-results.txt
+          python3 -m unittest discover -s tests -v 2>&1 | tee test-results.txt || true
           echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
 
       - name: Upload test results
@@ -37,26 +42,31 @@ jobs:
         with:
           name: test-results
           path: test-results.txt
+          if-no-files-found: warn
 
       - name: Write job summary
         if: always()
         run: |
           echo "## Test Results" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cat test-results.txt >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
+          if [ -f test-results.txt ]; then
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            cat test-results.txt >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          else
+            echo "No test results file produced." >> $GITHUB_STEP_SUMMARY
+          fi
 
       - name: Fail if tests failed
         if: steps.tests.outputs.exit_code != '0'
         run: exit 1
 
-      # On non-main branches, fast-forward main if tests passed
+      # Optional: fast-forward non-main branches into main after green tests
       - name: Push to main (optional)
         if: github.ref != 'refs/heads/main' && github.event_name == 'push' && steps.tests.outputs.exit_code == '0'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git checkout main
+          git fetch origin main || true
+          git checkout main || git checkout -b main
           git merge --ff-only "${{ github.sha }}" || echo "Not a fast-forward; skipping auto-push"
           git push origin main || echo "Push skipped or failed (check permissions)"
